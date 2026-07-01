@@ -1,0 +1,6 @@
+# dados e saidas gerados pela ferramenta (NUNCA versionar dados de cliente)
+entrada/
+saida/
+glossario_caso.csv
+glossario_caso.json
+clientes.txt
