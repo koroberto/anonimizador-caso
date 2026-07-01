@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Anonimizador CASO — anonimize dados de clientes antes de usar IA</title>
+<meta name="description" content="Ferramenta 100% local para anonimizar CPF, CNPJ, e-mail, telefone, CEP e nomes de clientes antes de enviar dados para uma IA. Nada sai do seu navegador." />
+<style>
+  :root{
+    --bg:#0f1220; --card:#171a2b; --card2:#1e2238; --ink:#e8eaf2; --muted:#a2a7c0;
+    --brand:#6c8cff; --brand2:#8f6cff; --ok:#37d39b; --warn:#ffb020; --danger:#ff5d6c;
+    --line:#2a2f4a; --radius:16px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f4f6fc; --card:#ffffff; --card2:#f0f2fb; --ink:#161a2e; --muted:#5a6180; --line:#e2e6f3; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(180deg,var(--bg),var(--bg));color:var(--ink);line-height:1.55}
+  .wrap{max-width:960px;margin:0 auto;padding:28px 20px 80px}
+  header.hero{text-align:center;padding:18px 0 8px}
+  .badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--brand);background:color-mix(in srgb,var(--brand) 15%,transparent);
+    padding:6px 12px;border-radius:999px;margin-bottom:14px}
+  h1{font-size:clamp(26px,4vw,40px);margin:6px 0;background:linear-gradient(90deg,var(--brand),var(--brand2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);max-width:620px;margin:8px auto 0;font-size:16px}
+  .privacy{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+    margin:18px auto;max-width:640px;background:color-mix(in srgb,var(--ok) 12%,transparent);
+    border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);color:var(--ink);
+    padding:12px 16px;border-radius:12px;font-size:14px}
+  .privacy strong{color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;margin:18px 0;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  h2{font-size:20px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+  h2 .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;font-size:14px;
+    color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2))}
+  .hint{color:var(--muted);font-size:14px;margin:2px 0 14px}
+  label{font-weight:600;font-size:14px;display:block;margin:14px 0 6px}
+  textarea,input[type=text]{width:100%;background:var(--card2);color:var(--ink);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;font-size:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+  textarea{min-height:120px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.row{grid-template-columns:1fr}}
+  .file-drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted);
+    background:var(--card2);cursor:pointer;transition:.15s}
+  .file-drop:hover,.file-drop.drag{border-color:var(--brand);color:var(--ink)}
+  .file-list{list-style:none;padding:0;margin:10px 0 0;font-size:13px;color:var(--muted)}
+  .file-list li{padding:4px 0}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+  button{cursor:pointer;border:0;border-radius:12px;padding:12px 20px;font-size:15px;font-weight:700;color:#fff;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));transition:.15s;box-shadow:0 6px 16px rgba(108,140,255,.35)}
+  button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+  button.small{padding:8px 14px;font-size:13px}
+  .out{display:none}
+  .out.show{display:block}
+  .stat{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+  .pill{font-size:13px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+  .pill b{color:var(--brand)}
+  pre.result{white-space:pre-wrap;word-break:break-word;background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;padding:14px;font-size:13px;max-height:340px;overflow:auto;font-family:ui-monospace,Menlo,monospace}
+  .fileblock{margin-bottom:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card2)}
+  .fileblock>summary{cursor:pointer;list-style:none;padding:11px 14px;font-size:14px;font-weight:600;
+    display:flex;align-items:center;gap:10px;user-select:none}
+  .fileblock>summary::-webkit-details-marker{display:none}
+  .fileblock>summary .chev{transition:.15s;color:var(--muted)}
+  .fileblock[open]>summary .chev{transform:rotate(90deg)}
+  .fileblock>summary .fname{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fileblock .body{padding:0 14px 14px}
+  .btn-row{display:flex;gap:8px;margin-top:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
+  code.tag{background:color-mix(in srgb,var(--brand) 15%,transparent);color:var(--brand);
+    padding:2px 6px;border-radius:6px;font-family:ui-monospace,Menlo,monospace}
+  .glossbox{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+  .danger-note{background:color-mix(in srgb,var(--danger) 12%,transparent);
+    border:1px solid color-mix(in srgb,var(--danger) 40%,transparent);border-radius:12px;padding:12px 16px;
+    font-size:14px;margin-top:14px}
+  .danger-note strong{color:var(--danger)}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:6px}
+  @media(max-width:720px){.steps{grid-template-columns:1fr 1fr}}
+  .step{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .step .k{font-weight:800;color:var(--brand);font-size:22px;line-height:1}
+  .step h5{margin:8px 0 4px;font-size:14px}
+  .step p{margin:0;font-size:12.5px;color:var(--muted)}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+  a{color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="badge">Método CASO · Etapa A — Anonimização</span>
+    <h1>Anonimizador CASO</h1>
+    <p class="sub">Antes de pedir para uma IA analisar sua carteira de clientes, tire os dados que identificam cada um. Cole o texto ou solte os arquivos — a ferramenta troca CPF, CNPJ, e-mail, telefone, CEP e nomes por códigos e gera o glossário para você reverter depois.</p>
+    <div class="privacy">🔒 <span><strong>100% local.</strong> Toda a anonimização acontece dentro do seu navegador. Nenhum dado é enviado para servidor nenhum — pode desligar a internet e testar.</span></div>
+  </header>
+
+  <!-- COMO FUNCIONA -->
+  <section class="card">
+    <h2><span class="n">?</span> Como funciona (o Método CASO)</h2>
+    <p class="hint">Esta ferramenta cobre a letra <strong>A</strong>. O fluxo completo do método:</p>
+    <div class="steps">
+      <div class="step"><div class="k">C</div><h5>Contexto</h5><p>Reúna tudo sobre o cliente: histórico, serviços contratados, vigência, porte, regime.</p></div>
+      <div class="step"><div class="k">A</div><h5>Anonimização</h5><p>Você está aqui. Troque os dados sensíveis por códigos antes de ir para a IA.</p></div>
+      <div class="step"><div class="k">S</div><h5>Solicitação</h5><p>Dê a instrução certa: "qual o próximo serviço ideal para cada cliente e por quê".</p></div>
+      <div class="step"><div class="k">O</div><h5>Oferta</h5><p>Monte a proposta irresistível ancorada no momento real do cliente.</p></div>
+    </div>
+  </section>
+
+  <!-- ENTRADA -->
+  <section class="card">
+    <h2><span class="n">1</span> Cole ou envie os dados</h2>
+    <p class="hint">Aceita texto colado e/ou arquivos <code class="tag">.txt .csv .md .log</code> (histórico de WhatsApp, contratos, planilhas exportadas).</p>
+
+    <label for="txtInput">Texto colado (opcional)</label>
+    <textarea id="txtInput" placeholder="Ex.: Bom dia, aqui é o João da Padaria Pão Quente, CNPJ 12.345.678/0001-90, meu whats é (11) 98888-7777..."></textarea>
+
+    <label>Arquivos (opcional)</label>
+    <div class="file-drop" id="drop">
+      📎 Clique aqui ou arraste arquivos <b>.txt .csv .md .log</b>
+      <input type="file" id="fileInput" multiple accept=".txt,.csv,.md,.log" hidden />
+    </div>
+    <ul class="file-list" id="fileList"></ul>
+
+    <div class="row">
+      <div>
+        <label for="clientNames">Nomes de clientes a anonimizar (um por linha)</label>
+        <textarea id="clientNames" placeholder="Padaria Pão Quente&#10;Studio Bella Estética&#10;TransLog Transportes"></textarea>
+      </div>
+      <div>
+        <label>Por que listar os nomes?</label>
+        <p class="hint" style="margin-top:6px">CPF, CNPJ, e-mail, telefone e CEP são detectados sozinhos por padrão. Já os <b>nomes</b> variam demais para adivinhar — então liste as razões sociais / nomes fantasia dos clientes. O mesmo nome vira sempre o mesmo código, então a IA ainda consegue cruzar as informações de cada cliente.</p>
+      </div>
+    </div>
+
+    <div class="btns">
+      <button id="btnRun">🔐 Anonimizar</button>
+      <button class="ghost" id="btnDemo">Carregar exemplo</button>
+      <button class="ghost" id="btnClear">Limpar tudo</button>
+    </div>
+  </section>
+
+  <!-- SAIDA -->
+  <section class="card out" id="outCard">
+    <h2><span class="n">2</span> Resultado anonimizado</h2>
+    <p class="hint">Estes são os arquivos seguros. <b>São eles que você envia para a IA.</b></p>
+    <div class="stat" id="stat"></div>
+    <div id="outFiles"></div>
+    <div class="btns">
+      <button class="small" id="btnDownAll">⬇️ Baixar arquivos anonimizados</button>
+      <button class="small ghost" id="btnCopyAll">📋 Copiar tudo</button>
+    </div>
+  </section>
+
+  <!-- GLOSSARIO -->
+  <section class="card out" id="glossCard">
+    <h2><span class="n">3</span> Glossário (a chave)</h2>
+    <p class="hint">Tradução de cada código para o dado original. Use depois, no seu computador, para saber de quem a IA está falando.</p>
+    <div class="glossbox">
+      <table id="glossTable">
+        <thead><tr><th>Código</th><th>Tipo</th><th>Valor original</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="btns">
+      <button class="small" id="btnGlossCsv">⬇️ Baixar glossário (.csv)</button>
+      <button class="small ghost" id="btnGlossJson">⬇️ Baixar glossário (.json)</button>
+    </div>
+    <div class="danger-note">⚠️ <strong>Nunca envie o glossário para a IA.</strong> Ele é a chave que reidentifica todos os dados. Guarde-o só no seu computador.</div>
+  </section>
+
+  <footer>
+    Roda inteiramente offline no seu navegador · Detecção por expressões regulares (regex).<br/>
+    Regex não é perfeito: <b>revise a saída</b> antes de enviar. Primeiros nomes soltos só são trocados se estiverem na lista. Valores em R$ e datas são preservados de propósito (a IA precisa deles).
+  </footer>
+
+</div>
+
+<script>
+/* ============================================================
+   ANONIMIZADOR CASO — lógica 100% client-side (nada sai daqui)
+   Espelha o script Python: EMAIL > CNPJ > CPF > TEL > CEP + nomes
+   ============================================================ */
+
+const PREFIXO = { EMAIL:"EMAIL", CNPJ:"CNPJ", CPF:"CPF", TEL:"TELEFONE", CEP:"CEP", CLIENTE:"CLIENTE" };
+
+// Ordem importa: do mais específico para o mais genérico.
+const PADROES = [
+  ["EMAIL", /\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/g],
+  ["CNPJ",  /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g],
+  ["CPF",   /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g],
+  ["TEL",   /(?:\+?55\s?)?\(?\d{2}\)?[\s.\-]?9?\d{4}[\s.\-]?\d{4}\b/g],
+  ["CEP",   /\b\d{5}-?\d{3}\b/g],
+];
+
+class Anonimizador{
+  constructor(){ this.mapa={}; this.contador={}; }
+  _codigo(tipo, valor){
+    const v = valor.trim();
+    if(!this.mapa[tipo]) this.mapa[tipo]={};
+    if(this.mapa[tipo][v]) return this.mapa[tipo][v];
+    this.contador[tipo]=(this.contador[tipo]||0)+1;
+    const cod = `[${PREFIXO[tipo]}_${String(this.contador[tipo]).padStart(3,"0")}]`;
+    this.mapa[tipo][v]=cod;
+    return cod;
+  }
+  _escape(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+  anonimizar(texto, nomes){
+    // 1) nomes de clientes — do mais longo p/ o mais curto, sem caixa/acento nas bordas
+    const ordenados = [...nomes].filter(n=>n.trim()).sort((a,b)=>b.length-a.length);
+    for(const nome of ordenados){
+      const cod=this._codigo("CLIENTE", nome);
+      let re;
+      try{ re = new RegExp("(?<![\\p{L}\\p{N}])"+this._escape(nome.trim())+"(?![\\p{L}\\p{N}])","giu"); }
+      catch(e){ re = new RegExp("\\b"+this._escape(nome.trim())+"\\b","gi"); } // fallback navegadores antigos
+      texto = texto.replace(re, cod);
+    }
+    // 2) padrões estruturados
+    for(const [tipo,regex] of PADROES){
+      texto = texto.replace(regex, (m)=>this._codigo(tipo,m));
+    }
+    return texto;
+  }
+  glossario(){
+    const linhas=[];
+    for(const tipo in this.mapa)
+      for(const valor in this.mapa[tipo])
+        linhas.push({codigo:this.mapa[tipo][valor], tipo, valor_original:valor});
+    linhas.sort((a,b)=> a.tipo===b.tipo ? a.codigo.localeCompare(b.codigo) : a.tipo.localeCompare(b.tipo));
+    return linhas;
+  }
+}
+
+/* ---------------- UI ---------------- */
+const $ = s=>document.querySelector(s);
+let arquivos = []; // {nome, conteudo}
+
+const drop=$("#drop"), fileInput=$("#fileInput"), fileList=$("#fileList");
+drop.addEventListener("click",()=>fileInput.click());
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("drag");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("drag");}));
+drop.addEventListener("drop",e=>handleFiles(e.dataTransfer.files));
+fileInput.addEventListener("change",e=>handleFiles(e.target.files));
+
+function handleFiles(fl){
+  [...fl].forEach(f=>{
+    const r=new FileReader();
+    r.onload=()=>{ arquivos.push({nome:f.name, conteudo:r.result}); renderFileList(); };
+    r.readAsText(f);
+  });
+}
+function renderFileList(){
+  fileList.innerHTML = arquivos.map((a,i)=>`<li>📄 ${a.nome} <a href="#" data-i="${i}" class="rm">remover</a></li>`).join("");
+  fileList.querySelectorAll(".rm").forEach(el=>el.addEventListener("click",e=>{
+    e.preventDefault(); arquivos.splice(+e.target.dataset.i,1); renderFileList();
+  }));
+}
+
+let ultimaGloss=[], ultimosOut=[];
+
+$("#btnRun").addEventListener("click",()=>{
+  const nomes = $("#clientNames").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const anon = new Anonimizador();
+  const entradas = [...arquivos];
+  const colado = $("#txtInput").value.trim();
+  if(colado) entradas.unshift({nome:"texto_colado.txt", conteudo:colado});
+
+  if(entradas.length===0){ alert("Cole um texto ou envie ao menos um arquivo."); return; }
+
+  ultimosOut = entradas.map(e=>({nome:e.nome, conteudo:anon.anonimizar(e.conteudo, nomes)}));
+  ultimaGloss = anon.glossario();
+  renderSaida(anon);
+});
+
+function renderSaida(anon){
+  // estatísticas
+  const stat=$("#stat"); stat.innerHTML="";
+  const c=anon.contador;
+  const nomeTipo={EMAIL:"e-mails",CNPJ:"CNPJs",CPF:"CPFs",TEL:"telefones",CEP:"CEPs",CLIENTE:"clientes"};
+  stat.insertAdjacentHTML("beforeend",`<span class="pill"><b>${ultimosOut.length}</b> arquivo(s)</span>`);
+  Object.keys(c).sort().forEach(t=>stat.insertAdjacentHTML("beforeend",`<span class="pill"><b>${c[t]}</b> ${nomeTipo[t]||t}</span>`));
+
+  // arquivos (recolhíveis) — o 1º abre, os demais ficam recolhidos
+  const box=$("#outFiles"); box.innerHTML="";
+  ultimosOut.forEach((o,i)=>{
+    box.insertAdjacentHTML("beforeend",
+      `<details class="fileblock" ${i===0?"open":""}>
+         <summary><span class="chev">▶</span><span class="fname">📄 ${escapeHtml(o.nome)}</span>
+           <button class="small ghost" data-dl="${i}">baixar</button></summary>
+         <div class="body"><pre class="result">${escapeHtml(o.conteudo)}</pre></div>
+       </details>`);
+  });
+  box.querySelectorAll("[data-dl]").forEach(b=>b.addEventListener("click",e=>{
+    e.preventDefault(); e.stopPropagation(); // não deixa o clique recolher/expandir o item
+    const o=ultimosOut[+e.currentTarget.dataset.dl]; baixar(o.conteudo, "anon_"+o.nome, "text/plain");
+  }));
+
+  // glossário
+  const tb=$("#glossTable tbody"); tb.innerHTML="";
+  ultimaGloss.forEach(l=>tb.insertAdjacentHTML("beforeend",
+    `<tr><td><code class="tag">${l.codigo}</code></td><td>${l.tipo}</td><td>${escapeHtml(l.valor_original)}</td></tr>`));
+
+  $("#outCard").classList.add("show");
+  $("#glossCard").classList.add("show");
+  $("#outCard").scrollIntoView({behavior:"smooth"});
+}
+
+/* downloads */
+$("#btnDownAll").addEventListener("click",()=>{
+  if(ultimosOut.length===0) return;
+  if(ultimosOut.length===1){ // 1 arquivo: baixa direto, sem zip
+    const o=ultimosOut[0]; baixar(o.conteudo,"anon_"+o.nome,"text/plain"); return;
+  }
+  // vários arquivos: compacta tudo em 1 zip (1 só download)
+  const arquivosZip = ultimosOut.map(o=>({nome:"anon_"+o.nome, conteudo:o.conteudo}));
+  const blob = criarZip(arquivosZip);
+  baixarBlob(blob,"anonimizados_caso.zip");
+});
+$("#btnCopyAll").addEventListener("click",()=>{
+  const all=ultimosOut.map(o=>`===== ${o.nome} =====\n${o.conteudo}`).join("\n\n");
+  navigator.clipboard.writeText(all).then(()=>alert("Copiado! Cole na IA."));
+});
+$("#btnGlossCsv").addEventListener("click",()=>{
+  const linhas=[["codigo","tipo","valor_original"],...ultimaGloss.map(l=>[l.codigo,l.tipo,l.valor_original])];
+  const csv="﻿"+linhas.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  baixar(csv,"glossario_caso.csv","text/csv");
+});
+$("#btnGlossJson").addEventListener("click",()=>baixar(JSON.stringify(ultimaGloss,null,2),"glossario_caso.json","application/json"));
+
+/* demo + limpar */
+$("#btnDemo").addEventListener("click",()=>{
+  $("#clientNames").value="Padaria Pão Quente\nStudio Bella Estética\nTransLog Transportes";
+  $("#txtInput").value=
+`Conversa com Padaria Pão Quente
+Cliente: Bom dia! Aqui é o João da Padaria Pão Quente, CNPJ 12.345.678/0001-90.
+Contador: Bom dia! Pode mandar no meu e-mail contato@escritorio.com.br?
+Cliente: Claro. Meu CPF é 123.456.789-00 e meu whats é (11) 98888-7777.
+Cliente: Acabei de contratar 2 funcionários, preciso de ajuda com folha.
+
+Studio Bella Estética — Simples Nacional — vigência 2025-12-31 — CEP 04567-000 — tel (11) 3222-1010
+TransLog Transportes — Lucro Presumido — vigência 2026-06-30 — CEP 88010-100 — tel +55 47 99999-1234`;
+});
+$("#btnClear").addEventListener("click",()=>{
+  $("#txtInput").value=""; $("#clientNames").value=""; arquivos=[]; renderFileList();
+  $("#outCard").classList.remove("show"); $("#glossCard").classList.remove("show");
+});
+
+/* utils */
+function baixar(conteudo, nome, mime){
+  baixarBlob(new Blob([conteudo],{type:mime+";charset=utf-8"}), nome);
+}
+function baixarBlob(blob, nome){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=nome; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function escapeHtml(s){ return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+/* ---- ZIP em JS puro (método "store", sem compressão, sem dependências) ---- */
+const _crcTable=(()=>{ const t=[]; for(let n=0;n<256;n++){ let c=n;
+  for(let k=0;k<8;k++) c=c&1?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(bytes){ let c=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++) c=_crcTable[(c^bytes[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0; }
+function criarZip(arquivos){
+  const enc=new TextEncoder();
+  const partes=[], central=[]; let offset=0;
+  const u16=v=>[v&0xFF,(v>>8)&0xFF];
+  const u32=v=>[v&0xFF,(v>>8)&0xFF,(v>>16)&0xFF,(v>>24)&0xFF];
+  for(const f of arquivos){
+    const nome=enc.encode(f.nome), dados=enc.encode(f.conteudo), crc=crc32(dados);
+    const lh=[...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),
+      ...u32(crc),...u32(dados.length),...u32(dados.length),...u16(nome.length),...u16(0)];
+    partes.push(new Uint8Array(lh), nome, dados);
+    central.push([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),
+      ...u32(crc),...u32(dados.length),...u32(dados.length),...u16(nome.length),...u16(0),...u16(0),
+      ...u16(0),...u16(0),...u32(0),...u32(offset), nome]);
+    offset += lh.length + nome.length + dados.length;
+  }
+  const cdParts=[]; let cdSize=0;
+  for(const c of central){ const nome=c.pop(); const head=new Uint8Array(c);
+    cdParts.push(head,nome); cdSize += head.length + nome.length; }
+  const eocd=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),
+    ...u16(arquivos.length),...u16(arquivos.length),...u32(cdSize),...u32(offset),...u16(0)]);
+  return new Blob([...partes,...cdParts,eocd],{type:"application/zip"});
+}
+</script>
+</body>
+</html>
